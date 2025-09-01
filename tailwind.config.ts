@@ -11,6 +11,11 @@ const config: Config = {
       colors: {
         background: "var(--background)",
         foreground: "var(--foreground)",
+        primary: {
+          red: '#DC2626', // For urgent/overdue items
+          blue: '#0066FF', // Electric blue for normal operations
+          yellow: '#FACC15', // For warnings/attention needed
+        },
       },
     },
   },

@@ -1,101 +1,160 @@
-import Image from "next/image";
+'use client';
+
+import React, { useState, useEffect } from 'react';
+import DashboardOverview from '@/components/DashboardOverview';
+import AssetTracker from '@/components/AssetTracker';
+import AIInsights from '@/components/AIInsights';
+import EmployeeView from '@/components/EmployeeView';
+import { QrCodeIcon, ChartBarIcon, CubeIcon, LightBulbIcon, ClipboardDocumentListIcon, UserIcon, CogIcon } from '@heroicons/react/24/outline';
+import Image from 'next/image';
+import logo from './../../kokok.png'
+import AssetRequirements from '@/components/AssetRequirements';
+import QRScanner from '@/components/QRScanner';
+import { mockEmployees } from '@/data/mockData';
+
+type TabType = 'overview' | 'assets' | 'insights' | 'qr' | 'requirements';
+type ViewMode = 'admin' | 'employee';
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const [activeTab, setActiveTab] = useState<TabType>('overview');
+  const [viewMode, setViewMode] = useState<ViewMode>('admin');
+  const [selectedEmployee, setSelectedEmployee] = useState('john.doe@company.com'); // Default employee
+  const [showModeModal, setShowModeModal] = useState(true); // Show modal on first load
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  // Listen for navigation events from child components
+  useEffect(() => {
+    const handleNavigateToTab = (event: CustomEvent<{ tab: string }>) => {
+      setActiveTab(event.detail.tab as TabType);
+    };
+
+    window.addEventListener('navigate-to-tab', handleNavigateToTab as EventListener);
+    
+    return () => {
+      window.removeEventListener('navigate-to-tab', handleNavigateToTab as EventListener);
+    };
+  }, []);
+
+  const tabs = [
+    { id: 'overview', name: 'Overview', icon: ChartBarIcon, component: DashboardOverview },
+    { id: 'assets', name: 'Smart Assets', icon: CubeIcon, component: AssetTracker },
+    { id: 'insights', name: 'AI Insights', icon: LightBulbIcon, component: AIInsights },
+    { id: 'qr', name: 'QR Scanner', icon: QrCodeIcon, component: QRScanner },
+    { id: 'requirements', name: 'Requirements', icon: ClipboardDocumentListIcon, component: AssetRequirements },
+  ];
+
+  const ActiveComponent = tabs.find(tab => tab.id === activeTab)?.component || DashboardOverview;
+
+  return (
+    <div className="min-h-screen bg-white">
+      {/* Header */}
+      <header className="bg-white border-b border-gray-200 sticky top-0 z-40">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between items-center h-16">
+            <div className="flex items-center">
+               <Image src={logo} alt="Warehouse.AI" width={60} height={80} className="mr-2 mt-4 mb-4" />
+               <h1 className="text-2xl mt-5 font-bold text-blue-600">AI</h1>
+            </div>
+            <div className="flex items-center space-x-4">
+              {viewMode === 'employee' && (
+                <select
+                  value={selectedEmployee}
+                  onChange={(e) => setSelectedEmployee(e.target.value)}
+                  className="px-3 py-1 text-sm border border-gray-300 rounded-md bg-white text-gray-900 focus:outline-none focus:ring-2 focus:ring-primary-blue"
+                >
+                  {mockEmployees.map((employee) => (
+                    <option key={employee.email} value={employee.email}>
+                      {employee.name}
+                    </option>
+                  ))}
+                </select>
+              )}
+              <button
+                onClick={() => setViewMode(viewMode === 'admin' ? 'employee' : 'admin')}
+                className={`flex items-center space-x-2 px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
+                  viewMode === 'admin'
+                    ? 'bg-primary-blue text-white hover:bg-blue-700'
+                    : 'bg-primary-yellow text-gray-900 hover:bg-yellow-400'
+                }`}
+              >
+                {viewMode === 'admin' ? <CogIcon className="h-4 w-4" /> : <UserIcon className="h-4 w-4" />}
+                <span>{viewMode === 'admin' ? 'Admin' : 'Employee'}</span>
+              </button>
+            </div>
+          </div>
         </div>
+      </header>
+
+      {/* Navigation */}
+      {viewMode === 'admin' && (
+        <nav className="bg-gray-50 border-b border-gray-200">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="flex space-x-8 overflow-x-auto">
+              {tabs.map((tab) => {
+                const Icon = tab.icon;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id as TabType)}
+                    className={`flex items-center space-x-2 py-4 px-2 border-b-2 font-medium text-sm whitespace-nowrap ${
+                      activeTab === tab.id
+                        ? 'border-primary-blue text-primary-blue'
+                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                    }`}
+                  >
+                    <Icon className="w-5 h-5" />
+                    <span>{tab.name}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </nav>
+      )}
+
+      {/* Main Content */}
+      <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {viewMode === 'employee' ? (
+          <EmployeeView employeeEmail={selectedEmployee} />
+        ) : (
+          <ActiveComponent />
+        )}
       </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+
+      {/* Mode Switch Modal */}
+      {showModeModal && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <div className="bg-white rounded-lg p-6 max-w-md mx-4 shadow-xl">
+            <div className="text-center">
+              <div className="w-16 h-16 bg-blue-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                <UserIcon className="w-8 h-8 text-blue-600" />
+              </div>
+              <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                Switch Between Views
+              </h3>
+              <p className="text-gray-600 mb-6">
+                Click the <span className="font-semibold text-blue-600">Admin</span> button in the top-right corner to switch between Admin and Employee views.
+              </p>
+              <div className="flex space-x-3">
+                <button
+                  onClick={() => setShowModeModal(false)}
+                  className="flex-1 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                >
+                  Got it
+                </button>
+                <button
+                  onClick={() => {
+                    setViewMode('employee');
+                    setShowModeModal(false);
+                  }}
+                  className="flex-1 px-4 py-2 bg-primary-yellow text-gray-900 rounded-lg hover:bg-yellow-400 transition-colors"
+                >
+                  Try Employee View
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
